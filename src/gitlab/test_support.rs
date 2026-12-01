@@ -8,8 +8,6 @@ use url::Url;
 
 use crate::glab::GlabClient;
 
-use super::GitLabClient;
-
 pub struct Reply {
     pub status: u16,
     pub body: String,
@@ -96,11 +94,6 @@ impl Server {
         fs::write(&executable, SCRIPT).unwrap();
         fs::set_permissions(&executable, fs::Permissions::from_mode(0o755)).unwrap();
         Self { directory }
-    }
-
-    #[expect(dead_code)]
-    pub fn client(&self) -> GitLabClient {
-        GitLabClient::new(self.glab())
     }
 
     pub fn glab(&self) -> GlabClient {

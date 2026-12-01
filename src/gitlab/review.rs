@@ -2,12 +2,13 @@ use std::collections::HashSet;
 use std::num::NonZeroU64;
 
 use log::debug;
+use serde::{Deserialize, Deserializer, Serialize};
 
+use crate::context::ReviewContext;
 use crate::git::CommitHash;
 use crate::glab::GlabClient;
 
-use super::client::GitLabReviewInput;
-use super::commands::{self, ListCommitDiscussionsInput, MergeRequestInput};
+use super::commands::{self, ListCommitDiscussionsInput, MergeRequest, MergeRequestInput};
 use super::{GitLabError, Repository, mapping};
 
 pub async fn review_input(
@@ -91,3 +92,90 @@ pub async fn review_input(
         source,
     })
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DiffRefs {
+    pub base_sha: CommitHash,
+    pub head_sha: CommitHash,
+    pub start_sha: CommitHash,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "provider", rename = "gitlab")]
+pub struct GitLabReviewSource {
+    pub project_id: u64,
+    pub iid: u64,
+    pub source_project_id: Option<u64>,
+    pub diff_refs: DiffRefs,
+}
+
+impl<'de> Deserialize<'de> for GitLabReviewSource {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        #[derive(Deserialize)]
+        #[serde(tag = "provider", rename_all = "lowercase", deny_unknown_fields)]
+        enum Source {
+            Gitlab {
+                project_id: u64,
+                iid: u64,
+                source_project_id: Option<u64>,
+                diff_refs: DiffRefs,
+            },
+        }
+        let Source::Gitlab {
+            project_id,
+            iid,
+            source_project_id,
+            diff_refs,
+        } = Source::deserialize(deserializer)?;
+        Ok(Self {
+            project_id,
+            iid,
+            source_project_id,
+            diff_refs,
+        })
+    }
+}
+
+#[derive(Debug)]
+pub struct GitLabReviewInput {
+    pub context: ReviewContext,
+    pub commits: Vec<CommitHash>,
+    pub source: GitLabReviewSource,
+}
+
+impl MergeRequest {
+    pub fn source(&self, number: NonZeroU64) -> Result<GitLabReviewSource, GitLabError> {
+        if self.project_id == 0 {
+            return Err(GitLabError::InvalidMergeRequest);
+        }
+        if self.project_id != self.target_project_id {
+            return Err(GitLabError::InvalidMergeRequest);
+        }
+        if self.iid != number.get() {
+            return Err(GitLabError::InvalidMergeRequest);
+        }
+        if self.source_project_id == Some(0) {
+            return Err(GitLabError::InvalidMergeRequest);
+        }
+        let diff_refs = self
+            .diff_refs
+            .as_ref()
+            .ok_or(GitLabError::MergeRequestNotReady)?;
+        if self.sha.as_ref() != Some(&diff_refs.head_sha) {
+            return Err(GitLabError::MergeRequestNotReady);
+        }
+        Ok(GitLabReviewSource {
+            project_id: self.project_id,
+            iid: self.iid,
+            source_project_id: self.source_project_id,
+            diff_refs: diff_refs.clone(),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;

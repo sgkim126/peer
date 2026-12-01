@@ -4,7 +4,6 @@ use std::assert_matches;
 
 use serde_json::{Value, json};
 
-use crate::gitlab::review_input;
 use crate::gitlab::test_support::{Reply, Server};
 
 fn repository() -> Repository {
