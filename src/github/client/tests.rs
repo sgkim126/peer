@@ -1,7 +1,7 @@
 use super::*;
 use crate::context::ReviewContext;
 use crate::git::CommitHash;
-use crate::github::review_input;
+use crate::github::{publish, review_input};
 
 use std::assert_matches;
 use std::time::Duration;

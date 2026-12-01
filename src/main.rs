@@ -382,9 +382,7 @@ async fn main() -> ExitCode {
                         repo.as_deref()
                             .expect("GitHub rendering requires a repository"),
                     )?;
-                    github::GitHubClient::default()
-                        .publish(&repository, number, &input)
-                        .await
+                    github::publish(&gh::GhClient::default(), &repository, number, &input).await
                 }
                 .await;
                 return match result {

@@ -22,9 +22,7 @@ async fn missing_patches_fall_back_to_pr_file_comments() {
     }]));
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &finding())
+    let report = publish(&server.gh(), &repository(), number(), &finding())
         .await
         .unwrap();
     let requests = server.requests();
@@ -49,9 +47,7 @@ async fn old_paths_after_rename_fall_back_to_pr_file_comments_on_the_new_path() 
     }]));
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &finding())
+    let report = publish(&server.gh(), &repository(), number(), &finding())
         .await
         .unwrap();
     let requests = server.requests();
@@ -71,9 +67,7 @@ async fn rejected_line_comments_fall_back_to_file_comments() {
     let mut replies = before_inline();
     replies.extend([rejected(422), created()]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &finding())
+    let report = publish(&server.gh(), &repository(), number(), &finding())
         .await
         .unwrap();
     let requests = server.requests();
@@ -89,9 +83,7 @@ async fn uncertain_line_is_checked_before_the_file_fallback() {
     let mut replies = before_inline();
     replies.extend([rejected(502), Reply::json(json!([])), created()]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &finding())
+    let report = publish(&server.gh(), &repository(), number(), &finding())
         .await
         .unwrap();
     let requests = server.requests();
@@ -107,9 +99,7 @@ async fn confirmed_file_fallback_does_not_create_a_conversation_comment() {
     let mut replies = before_inline();
     replies.extend([rejected(422), rejected(502), confirmed(&input)]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     let requests = server.requests();
@@ -127,10 +117,7 @@ async fn failed_file_confirmation_stops_before_further_fallbacks() {
     replies.extend([rejected(422), rejected(502), rejected(403)]);
     let server = Server::start(replies).await;
     assert_matches!(
-        server
-            .client()
-            .publish(&repository(), number(), &finding())
-            .await,
+        publish(&server.gh(), &repository(), number(), &finding()).await,
         Err(GitHubError::Api { status: 403, .. })
     );
     assert_eq!(server.requests().len(), 9);

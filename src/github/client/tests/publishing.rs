@@ -37,9 +37,7 @@ async fn empty_documents_do_not_create_comments() {
         Reply::json(json!([])),
     ])
     .await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.urls, Vec::<String>::new());
@@ -91,9 +89,7 @@ async fn published_bodies(input: &RenderDocument) -> Vec<String> {
         replies.push(created());
     }
     let server = Server::start(replies).await;
-    server
-        .client()
-        .publish(&repository(), number(), input)
+    publish(&server.gh(), &repository(), number(), input)
         .await
         .unwrap();
     posted_bodies(&server)
@@ -105,9 +101,7 @@ async fn publishes_rendered_input_to_the_selected_pull_request() {
     replies.push(created());
     let server = Server::start(replies).await;
     let input = finding();
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
 
@@ -138,10 +132,7 @@ async fn does_not_publish_when_the_pull_request_cannot_be_loaded() {
     reply.status = 404;
     let server = Server::start(vec![reply]).await;
     assert_matches!(
-        server
-            .client()
-            .publish(&repository(), number(), &finding())
-            .await,
+        publish(&server.gh(), &repository(), number(), &finding()).await,
         Err(GitHubError::Api { status: 404, .. })
     );
     assert_eq!(server.requests().len(), 1);
@@ -155,10 +146,7 @@ async fn reports_comment_creation_failure_without_retrying() {
     replies.extend([reply, Reply::json(json!([])), Reply::json(json!([]))]);
     let server = Server::start(replies).await;
     assert_matches!(
-        server
-            .client()
-            .publish(&repository(), number(), &finding())
-            .await,
+        publish(&server.gh(), &repository(), number(), &finding()).await,
         Err(GitHubError::Command(_))
     );
     let requests = server.requests();
@@ -222,9 +210,7 @@ async fn rerunning_skips_items_and_summary_despite_commit_and_usage_changes() {
         Reply::json(json!([])),
     ])
     .await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.urls, Vec::<String>::new());
@@ -254,9 +240,7 @@ async fn finds_duplicates_on_later_pages_of_inline_comments() {
         duplicate,
     ])
     .await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.skipped, 1);
@@ -279,9 +263,7 @@ async fn only_new_items_are_included_while_statistics_cover_the_full_review() {
         created(),
     ])
     .await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     let body = posted_bodies(&server).join("\n\n");
@@ -309,10 +291,7 @@ async fn failure_to_read_existing_conversation_comments_prevents_any_posts() {
     failed.status = 500;
     let server = Server::start(vec![pull(), pr_commits(), failed]).await;
     assert_matches!(
-        server
-            .client()
-            .publish(&repository(), number(), &finding())
-            .await,
+        publish(&server.gh(), &repository(), number(), &finding()).await,
         Err(GitHubError::Command(_))
     );
     assert_eq!(server.requests().len(), 3);
@@ -324,10 +303,7 @@ async fn failure_to_read_existing_inline_comments_prevents_any_posts() {
     failed.status = 500;
     let server = Server::start(vec![pull(), pr_commits(), Reply::json(json!([])), failed]).await;
     assert_matches!(
-        server
-            .client()
-            .publish(&repository(), number(), &finding())
-            .await,
+        publish(&server.gh(), &repository(), number(), &finding()).await,
         Err(GitHubError::Api { status: 500, .. })
     );
     assert_eq!(server.requests().len(), 4);
@@ -339,10 +315,7 @@ async fn incomplete_commit_list_prevents_feedback_lookup_and_publication() {
     initial["commits"] = json!(2);
     let server = Server::start(vec![Reply::json(initial), pr_commits()]).await;
     assert_matches!(
-        server
-            .client()
-            .publish(&repository(), number(), &finding())
-            .await,
+        publish(&server.gh(), &repository(), number(), &finding()).await,
         Err(GitHubError::IncompleteCommits)
     );
     let requests = server.requests();
@@ -355,10 +328,7 @@ async fn incomplete_commit_list_prevents_feedback_lookup_and_publication() {
 async fn mismatched_commit_list_head_prevents_feedback_lookup_and_publication() {
     let server = Server::start(vec![pull(), Reply::json(json!([{ "sha": "def5678" }]))]).await;
     assert_matches!(
-        server
-            .client()
-            .publish(&repository(), number(), &finding())
-            .await,
+        publish(&server.gh(), &repository(), number(), &finding()).await,
         Err(GitHubError::IncompleteCommits)
     );
     let requests = server.requests();
@@ -377,10 +347,7 @@ async fn duplicate_commits_prevent_feedback_lookup_and_publication() {
     ])
     .await;
     assert_matches!(
-        server
-            .client()
-            .publish(&repository(), number(), &finding())
-            .await,
+        publish(&server.gh(), &repository(), number(), &finding()).await,
         Err(GitHubError::IncompleteCommits)
     );
     let requests = server.requests();
@@ -413,10 +380,7 @@ async fn rerunning_after_summary_failure_posts_only_the_summary() {
     ]);
     let first = Server::start(replies).await;
     assert_matches!(
-        first
-            .client()
-            .publish(&repository(), number(), &input)
-            .await,
+        publish(&first.gh(), &repository(), number(), &input).await,
         Err(_)
     );
     let bodies = posted_bodies(&first);
@@ -432,9 +396,7 @@ async fn rerunning_after_summary_failure_posts_only_the_summary() {
         created(),
     ])
     .await;
-    let report = second
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&second.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.skipped, 2);
@@ -450,9 +412,7 @@ async fn an_existing_summary_does_not_suppress_new_feedback() {
     replies[2] = Reply::json(json!([{"body": bodies[2]}]));
     replies.extend([created(), created()]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.skipped, 1);
@@ -471,9 +431,7 @@ async fn a_summary_only_review_creates_one_marked_comment() {
         created(),
     ])
     .await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     let bodies = posted_bodies(&server);
@@ -495,10 +453,7 @@ async fn individual_feedback_retries_only_the_unpublished_items() {
     replies.extend([created(), rejected]);
     let first = Server::start(replies).await;
     assert_matches!(
-        first
-            .client()
-            .publish(&repository(), number(), &input)
-            .await,
+        publish(&first.gh(), &repository(), number(), &input).await,
         Err(_)
     );
     let bodies = posted_bodies(&first);
@@ -519,9 +474,7 @@ async fn individual_feedback_retries_only_the_unpublished_items() {
         created(),
     ])
     .await;
-    let report = second
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&second.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     let retried = posted_bodies(&second);

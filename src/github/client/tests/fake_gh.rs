@@ -84,6 +84,7 @@ impl Server {
         Self { directory }
     }
 
+    #[expect(dead_code)]
     pub fn client(&self) -> GitHubClient {
         // Leave room for process startup under parallel test load. Timeout tests
         // set their own deadline through client_with_timeout.

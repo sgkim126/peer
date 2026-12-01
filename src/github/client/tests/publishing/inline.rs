@@ -48,9 +48,7 @@ async fn publishes_file_comment_at_the_current_head_with_a_hidden_fingerprint() 
     replies.push(created());
     let server = Server::start(replies).await;
     let input = file_finding();
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     let requests = server.requests();
@@ -90,9 +88,7 @@ async fn separates_fallback_feedback_from_the_review_summary() {
     rejected.status = 422;
     replies.extend([rejected, created(), created(), created()]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &file_document())
+    let report = publish(&server.gh(), &repository(), number(), &file_document())
         .await
         .unwrap();
     let requests = server.requests();
@@ -135,9 +131,7 @@ async fn keeps_summary_and_full_counts_even_when_every_item_is_inline() {
     let mut replies = before_inline();
     replies.extend([created(), created()]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     let body = request_body(server.requests().last().unwrap())["body"]
@@ -167,9 +161,7 @@ async fn failure_to_load_files_falls_back_to_a_conversation_comment() {
     replies[4].status = 500;
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &file_finding())
+    let report = publish(&server.gh(), &repository(), number(), &file_finding())
         .await
         .unwrap();
     assert_eq!(report.inline, 0);
@@ -217,9 +209,7 @@ async fn question_with_one_matching_related_commit_is_published_inline() {
     let mut replies = before_inline();
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     let requests = server.requests();
@@ -237,9 +227,7 @@ async fn question_with_multiple_related_commits_is_published_inline() {
     let mut replies = before_inline();
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     let requests = server.requests();
@@ -267,9 +255,7 @@ async fn question_with_a_mismatched_location_commit_is_published_inline() {
     let mut replies = before_inline();
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     let requests = server.requests();
@@ -297,9 +283,7 @@ async fn question_without_related_commits_is_published_inline() {
     let mut replies = before_inline();
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     let requests = server.requests();
@@ -326,9 +310,7 @@ async fn assert_question_outside_diff_falls_back_to_file(line: u32) {
     let mut replies = before_inline();
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     let requests = server.requests();
@@ -384,9 +366,7 @@ async fn unlocated_questions_and_recommendations_have_individual_conversation_co
         created(),
     ])
     .await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     let requests = server.requests();
@@ -409,9 +389,7 @@ async fn publishes_inline_on_a_changed_line() {
     let mut replies = before_inline();
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &finding())
+    let report = publish(&server.gh(), &repository(), number(), &finding())
         .await
         .unwrap();
     let requests = server.requests();
@@ -438,9 +416,7 @@ async fn publishes_inline_on_a_context_line() {
     let mut replies = before_inline();
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.inline, 1);
@@ -461,9 +437,7 @@ async fn positions_from_later_file_pages_are_used() {
     replies.insert(4, first_page);
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &file_finding())
+    let report = publish(&server.gh(), &repository(), number(), &file_finding())
         .await
         .unwrap();
     assert_eq!(report.inline, 1);
@@ -479,10 +453,7 @@ async fn rerunning_after_partial_success_posts_only_the_missing_remainder() {
     replies.extend([created(), rejected]);
     let first = Server::start(replies).await;
     assert_matches!(
-        first
-            .client()
-            .publish(&repository(), number(), &input)
-            .await,
+        publish(&first.gh(), &repository(), number(), &input).await,
         Err(_)
     );
     let requests = first.requests();
@@ -506,9 +477,7 @@ async fn rerunning_after_partial_success_posts_only_the_missing_remainder() {
         created(),
     ])
     .await;
-    let report = second
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&second.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.skipped, 1);
@@ -527,9 +496,7 @@ async fn rerunning_after_partial_success_posts_only_the_missing_remainder() {
         }])),
     ])
     .await;
-    let report = third
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&third.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.skipped, 3);
@@ -543,9 +510,7 @@ async fn zero_line_falls_back_to_a_file_comment() {
     let mut replies = before_inline();
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.inline, 1);
@@ -570,9 +535,7 @@ async fn line_outside_patch_falls_back_to_a_file_comment() {
     let mut replies = before_inline();
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.inline, 1);
