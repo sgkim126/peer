@@ -3,10 +3,10 @@ use std::num::NonZeroU64;
 
 use log::debug;
 
+use crate::context::ReviewContext;
 use crate::gh::GhClient;
 use crate::git::CommitHash;
 
-use super::client::GitHubReviewInput;
 use super::commands::{
     self, Collection, CommitComment, CommitInput, ListCommitCommentsInput, PullRequest,
     PullRequestInput,
@@ -144,4 +144,10 @@ pub async fn pull_request_commits(
         return Err(GitHubError::IncompleteCommits);
     }
     Ok(commits)
+}
+
+#[derive(Debug)]
+pub struct GitHubReviewInput {
+    pub context: ReviewContext,
+    pub commits: Vec<CommitHash>,
 }
