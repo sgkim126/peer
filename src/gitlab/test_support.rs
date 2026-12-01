@@ -98,6 +98,7 @@ impl Server {
         Self { directory }
     }
 
+    #[expect(dead_code)]
     pub fn client(&self) -> GitLabClient {
         GitLabClient::new(self.glab())
     }

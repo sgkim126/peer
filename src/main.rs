@@ -401,8 +401,7 @@ async fn main() -> ExitCode {
                         repo.as_deref()
                             .expect("GitLab rendering requires a repository"),
                     )?;
-                    let client = gitlab::GitLabClient::default();
-                    client.publish(&repository, number, &input).await
+                    gitlab::publish(&glab::GlabClient::default(), &repository, number, &input).await
                 }
                 .await;
                 return match result {

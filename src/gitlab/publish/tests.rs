@@ -117,9 +117,7 @@ async fn publishes_head_findings_as_discussions_with_gitlab_positions() {
     let mut replies = before_inline();
     replies.extend([merge_request(), created(17)]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let report = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -152,9 +150,7 @@ async fn assert_head_question_uses_its_location(related_commits: &[&str]) {
     let mut replies = before_inline();
     replies.extend([merge_request(), created(17)]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -203,9 +199,7 @@ async fn unlocated_questions_with_one_related_commit_use_commit_threads() {
     ])
     .await;
 
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
 
@@ -238,9 +232,7 @@ async fn questions_at_earlier_commits_use_their_own_diff_positions() {
     replies.extend([merge_request(), created(19)]);
     let server = Server::start(replies).await;
 
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
 
@@ -272,9 +264,7 @@ async fn questions_in_unchanged_files_fall_back_to_commit_threads() {
     replies.extend([merge_request(), created(19)]);
     let server = Server::start(replies).await;
 
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
 
@@ -307,9 +297,7 @@ async fn questions_outside_diff_hunks_fall_back_to_file_threads() {
     replies.extend([merge_request(), created(19)]);
     let server = Server::start(replies).await;
 
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
 
@@ -346,9 +334,7 @@ async fn publishes_one_summary_and_deduplicates_repeated_input_findings() {
         Reply::json(json!({ "id": 18 })),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 2);
@@ -372,9 +358,7 @@ async fn legacy_input_can_use_unambiguous_abbreviated_head_hashes() {
     let mut replies = before_inline();
     replies.extend([merge_request(), created(17)]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.inline, 1);
@@ -388,9 +372,7 @@ async fn earlier_commit_locations_use_their_own_diff_positions() {
     let mut replies = before_inline();
     replies.extend([merge_request(), created(19)]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.inline, 1);
@@ -435,9 +417,7 @@ async fn resolved_notes_and_input_duplicates_are_skipped() {
         known(&inline_body(&review.items[0]), 17),
     ])
     .await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.skipped, 2);
@@ -456,9 +436,7 @@ async fn internal_notes_do_not_suppress_public_feedback() {
     }] }]));
     replies.extend([merge_request(), created(17)]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.skipped, 0);
@@ -473,10 +451,7 @@ async fn rejects_mismatched_base_sha_before_writes() {
     input.source = Some(serde_json::from_value(stale).unwrap());
     let server = Server::start(vec![merge_request()]).await;
 
-    let result = server
-        .client()
-        .publish(&repository(), number(), &input)
-        .await;
+    let result = publish(&server.glab(), &repository(), number(), &input).await;
 
     assert_matches!(
         result,
@@ -494,10 +469,7 @@ async fn rejects_mismatched_head_sha_before_writes() {
     input.source = Some(serde_json::from_value(stale).unwrap());
     let server = Server::start(vec![merge_request()]).await;
 
-    let result = server
-        .client()
-        .publish(&repository(), number(), &input)
-        .await;
+    let result = publish(&server.glab(), &repository(), number(), &input).await;
 
     assert_matches!(
         result,
@@ -515,10 +487,7 @@ async fn rejects_mismatched_start_sha_before_writes() {
     input.source = Some(serde_json::from_value(stale).unwrap());
     let server = Server::start(vec![merge_request()]).await;
 
-    let result = server
-        .client()
-        .publish(&repository(), number(), &input)
-        .await;
+    let result = publish(&server.glab(), &repository(), number(), &input).await;
 
     assert_matches!(
         result,
@@ -536,10 +505,7 @@ async fn rejects_mismatched_project_ids_before_writes() {
     input.source = Some(serde_json::from_value(stale).unwrap());
     let server = Server::start(vec![merge_request()]).await;
 
-    let result = server
-        .client()
-        .publish(&repository(), number(), &input)
-        .await;
+    let result = publish(&server.glab(), &repository(), number(), &input).await;
 
     assert_matches!(
         result,
@@ -557,10 +523,7 @@ async fn rejects_mismatched_merge_request_numbers_before_writes() {
     input.source = Some(serde_json::from_value(stale).unwrap());
     let server = Server::start(vec![merge_request()]).await;
 
-    let result = server
-        .client()
-        .publish(&repository(), number(), &input)
-        .await;
+    let result = publish(&server.glab(), &repository(), number(), &input).await;
 
     assert_matches!(
         result,
@@ -578,10 +541,7 @@ async fn rejects_mismatched_source_project_ids_before_writes() {
     input.source = Some(serde_json::from_value(stale).unwrap());
     let server = Server::start(vec![merge_request()]).await;
 
-    let result = server
-        .client()
-        .publish(&repository(), number(), &input)
-        .await;
+    let result = publish(&server.glab(), &repository(), number(), &input).await;
 
     assert_matches!(
         result,
@@ -598,10 +558,7 @@ async fn rejects_legacy_input_when_ordered_commits_do_not_end_at_head() {
     input.ordered_commits = vec![CommitHash::new(OLD).unwrap()];
     let server = Server::start(vec![merge_request(), commits()]).await;
 
-    let result = server
-        .client()
-        .publish(&repository(), number(), &input)
-        .await;
+    let result = publish(&server.glab(), &repository(), number(), &input).await;
 
     assert_matches!(
         result,
@@ -618,10 +575,7 @@ async fn rejects_legacy_findings_outside_the_merge_request() {
     input.findings[0].commit = CommitHash::new(&"e".repeat(40)).unwrap();
     let server = Server::start(vec![merge_request(), commits()]).await;
 
-    let result = server
-        .client()
-        .publish(&repository(), number(), &input)
-        .await;
+    let result = publish(&server.glab(), &repository(), number(), &input).await;
 
     assert_matches!(
         result,
@@ -635,10 +589,7 @@ async fn rejects_legacy_findings_outside_the_merge_request() {
 async fn rejects_empty_remote_commit_lists_before_writes() {
     let server = Server::start(vec![merge_request(), Reply::json(json!([]))]).await;
 
-    let result = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
-        .await;
+    let result = publish(&server.glab(), &repository(), number(), &input(&["Issue"])).await;
 
     assert_matches!(
         result,
@@ -652,10 +603,7 @@ async fn rejects_empty_remote_commit_lists_before_writes() {
 async fn rejects_remote_commit_lists_without_head_before_writes() {
     let server = Server::start(vec![merge_request(), Reply::json(json!([{ "id": OLD }]))]).await;
 
-    let result = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
-        .await;
+    let result = publish(&server.glab(), &repository(), number(), &input(&["Issue"])).await;
 
     assert_matches!(
         result,
@@ -673,10 +621,7 @@ async fn rejects_duplicate_remote_commits_before_writes() {
     ])
     .await;
 
-    let result = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
-        .await;
+    let result = publish(&server.glab(), &repository(), number(), &input(&["Issue"])).await;
 
     assert_matches!(
         result,
@@ -693,10 +638,7 @@ async fn detects_merge_request_changes_after_loading_diffs() {
     changed["diff_refs"]["base_sha"] = json!("e".repeat(40));
     replies[6] = Reply::json(changed);
     let server = Server::start(replies).await;
-    let result = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
-        .await;
+    let result = publish(&server.glab(), &repository(), number(), &input(&["Issue"])).await;
 
     assert_matches!(
         result,
@@ -713,11 +655,14 @@ async fn reports_successful_comments_when_the_merge_request_changes_mid_batch() 
     changed["target_branch"] = json!("other-target");
     replies.extend([merge_request(), created(17), Reply::json(changed)]);
     let server = Server::start(replies).await;
-    let error = server
-        .client()
-        .publish(&repository(), number(), &input(&["First", "Second"]))
-        .await
-        .unwrap_err();
+    let error = publish(
+        &server.glab(),
+        &repository(),
+        number(),
+        &input(&["First", "Second"]),
+    )
+    .await
+    .unwrap_err();
     assert_eq!(error.report.published, 1);
     assert_eq!(error.report.inline, 1);
     assert!(error.to_string().contains("#note_17"));
@@ -740,18 +685,16 @@ async fn rerunning_a_partial_publication_posts_only_the_remaining_feedback() {
     retry.extend([merge_request(), created(18)]);
     replies.extend(retry);
     let server = Server::start(replies).await;
-    let client = server.client();
+    let client = server.glab();
 
-    let error = client
-        .publish(&repository(), number(), &input)
+    let error = publish(&client, &repository(), number(), &input)
         .await
         .unwrap_err();
     assert_eq!(error.report.published, 1);
     assert_eq!(error.report.urls.len(), 1);
     assert!(error.report.urls[0].ends_with("#note_17"));
 
-    let report = client
-        .publish(&repository(), number(), &input)
+    let report = publish(&client, &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -776,9 +719,7 @@ async fn explicit_position_errors_fall_back_to_file_threads() {
         created(18),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let report = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -803,9 +744,7 @@ async fn bad_request_commit_validation_failures_fall_back_to_the_commit() {
         created(20),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let report = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -845,9 +784,7 @@ async fn unprocessable_entity_commit_validation_failures_fall_back_to_the_commit
         created(20),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let report = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -883,9 +820,7 @@ async fn bad_requests_without_position_errors_stop_without_fallback() {
         Reply::failure(400, json!({ "message": "rejected" })),
     ]);
     let server = Server::start(replies).await;
-    let error = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let error = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap_err();
     assert_matches!(
@@ -908,9 +843,7 @@ async fn unauthorized_inline_posts_stop_without_fallback() {
         Reply::failure(401, json!({ "message": "rejected" })),
     ]);
     let server = Server::start(replies).await;
-    let error = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let error = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap_err();
     assert_matches!(
@@ -929,9 +862,7 @@ async fn forbidden_inline_posts_stop_without_fallback() {
         Reply::failure(403, json!({ "message": "rejected" })),
     ]);
     let server = Server::start(replies).await;
-    let error = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let error = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap_err();
     assert_matches!(
@@ -950,9 +881,7 @@ async fn not_found_inline_posts_stop_without_fallback() {
         Reply::failure(404, json!({ "message": "rejected" })),
     ]);
     let server = Server::start(replies).await;
-    let error = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let error = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap_err();
     assert_matches!(
@@ -971,9 +900,7 @@ async fn unprocessable_inline_posts_without_position_errors_stop_without_fallbac
         Reply::failure(422, json!({ "message": "rejected" })),
     ]);
     let server = Server::start(replies).await;
-    let error = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let error = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap_err();
     assert_matches!(
@@ -996,9 +923,7 @@ async fn rate_limited_inline_posts_stop_without_fallback() {
         Reply::failure(429, json!({ "message": "rejected" })),
     ]);
     let server = Server::start(replies).await;
-    let error = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let error = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap_err();
     assert_matches!(
@@ -1017,9 +942,7 @@ async fn oversized_diffs_fall_back_to_file_threads() {
     }]));
     replies.extend([merge_request(), created(19)]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let report = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap();
     assert_eq!(report.inline, 1);
@@ -1039,10 +962,7 @@ async fn diff_authentication_errors_stop_before_writes() {
     replies[5] = Reply::failure(403, json!({ "message": "forbidden" }));
     let server = Server::start(replies).await;
     assert_matches!(
-        server
-            .client()
-            .publish(&repository(), number(), &input(&["Issue"]))
-            .await,
+        publish(&server.glab(), &repository(), number(), &input(&["Issue"])).await,
         Err(_)
     );
     assert_eq!(server.posts(), vec![]);
@@ -1059,9 +979,7 @@ async fn confirms_inline_posts_after_server_errors_without_fallback() {
         known(&inline_body(&review.items[0]), 17),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -1081,9 +999,7 @@ async fn confirms_inline_posts_after_undecodable_responses_without_fallback() {
         known(&inline_body(&review.items[0]), 17),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -1106,9 +1022,7 @@ async fn confirms_inline_posts_after_disconnects_without_fallback() {
         known(&inline_body(&review.items[0]), 17),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -1131,9 +1045,8 @@ async fn confirms_inline_posts_after_process_timeouts_without_fallback() {
         known(&inline_body(&review.items[0]), 17),
     ]);
     let server = Server::start(replies).await;
-    let client = GitLabClient::new(server.glab_with_timeout(Duration::from_secs(5)));
-    let report = client
-        .publish(&repository(), number(), &input)
+    let client = server.glab_with_timeout(Duration::from_secs(5));
+    let report = publish(&client, &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -1153,9 +1066,7 @@ async fn confirms_inline_posts_with_empty_note_lists_without_fallback() {
         known(&inline_body(&review.items[0]), 17),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -1173,11 +1084,14 @@ async fn missing_confirmation_stops_before_remaining_feedback() {
         empty_discussions(),
     ]);
     let server = Server::start(replies).await;
-    let error = server
-        .client()
-        .publish(&repository(), number(), &input(&["First", "Second"]))
-        .await
-        .unwrap_err();
+    let error = publish(
+        &server.glab(),
+        &repository(),
+        number(),
+        &input(&["First", "Second"]),
+    )
+    .await
+    .unwrap_err();
     assert_matches!(
         error.reason.as_ref(),
         PublishFailure::Unconfirmed {
@@ -1198,11 +1112,14 @@ async fn forbidden_confirmation_stops_before_remaining_feedback() {
         Reply::failure(403, json!({ "message": "forbidden" })),
     ]);
     let server = Server::start(replies).await;
-    let error = server
-        .client()
-        .publish(&repository(), number(), &input(&["First", "Second"]))
-        .await
-        .unwrap_err();
+    let error = publish(
+        &server.glab(),
+        &repository(),
+        number(),
+        &input(&["First", "Second"]),
+    )
+    .await
+    .unwrap_err();
     assert_matches!(
         error.reason.as_ref(),
         PublishFailure::Unconfirmed {
@@ -1235,9 +1152,7 @@ async fn uncertain_fallback_posts_are_confirmed_separately_before_remaining_feed
         created(20),
     ])
     .await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 2);
@@ -1255,10 +1170,7 @@ async fn uncertain_fallback_posts_are_confirmed_separately_before_remaining_feed
 async fn rejects_oversized_feedback_before_writes() {
     let input = input(&[&"x".repeat(MAX_NOTE_CHARACTERS)]);
     let server = Server::start(vec![merge_request(), commits(), empty_discussions()]).await;
-    let result = server
-        .client()
-        .publish(&repository(), number(), &input)
-        .await;
+    let result = publish(&server.glab(), &repository(), number(), &input).await;
 
     assert_matches!(
         result,
@@ -1303,9 +1215,7 @@ async fn fallback_items_are_separate_from_each_other_and_the_summary() {
     ])
     .await;
 
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 3);
@@ -1350,9 +1260,7 @@ async fn existing_combined_notes_still_suppress_items_and_summary() {
     );
     let server = Server::start(vec![merge_request(), commits(), known(&legacy_body, 17)]).await;
 
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 0);
@@ -1378,9 +1286,7 @@ async fn uncertain_summary_posts_are_confirmed_with_the_summary_marker() {
     ])
     .await;
 
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -1410,9 +1316,7 @@ async fn an_unconfirmed_fallback_stops_before_posting_the_next_item() {
     ])
     .await;
 
-    let error = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let error = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap_err();
     assert_matches!(error.reason.as_ref(), PublishFailure::Unconfirmed { .. });
@@ -1442,9 +1346,7 @@ async fn individual_notes_can_exceed_the_limit_in_aggregate() {
     ])
     .await;
 
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 2);
@@ -1464,9 +1366,7 @@ async fn merge_commits_use_the_first_parent_for_both_base_and_start() {
     ]));
     replies.extend([merge_request(), created(17)]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let report = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap();
     assert_eq!(report.inline, 1);
@@ -1491,9 +1391,7 @@ async fn root_commits_use_zero_refs_for_the_empty_parent() {
     }]));
     replies.extend([merge_request(), created(17)]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.inline, 1);
@@ -1517,9 +1415,7 @@ async fn absent_parent_metadata_skips_positions_without_assuming_a_root_commit()
     replies[1] = Reply::json(json!([{ "id": HEAD }, { "id": OLD, "parent_ids": [] }]));
     replies.extend([merge_request(), created(17)]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let report = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -1542,9 +1438,7 @@ async fn assert_unavailable_commit_diff_uses_a_commit_thread(status: u16) {
     replies[5] = Reply::failure(status, json!({ "message": "diff unavailable" }));
     replies.extend([merge_request(), created(17)]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let report = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap();
     assert_eq!(report.inline, 0);
@@ -1579,9 +1473,7 @@ async fn rejected_line_and_file_positions_fall_back_to_the_commit() {
         created(19),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let report = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap();
 
@@ -1635,9 +1527,7 @@ async fn each_target_commit_diff_is_fetched_once_and_used_for_its_positions() {
         created(19),
     ])
     .await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 3);
@@ -1683,9 +1573,7 @@ async fn unavailable_line_file_and_commit_targets_fall_back_to_an_independent_mr
         created(20),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let report = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap();
 
@@ -1727,9 +1615,7 @@ async fn unprocessable_commit_validation_failure_falls_back_to_an_independent_mr
         created(20),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -1755,9 +1641,7 @@ async fn unlocated_questions_with_multiple_related_commits_use_independent_mr_th
     let mut replies = before_commit();
     replies.extend([merge_request(), created(17)]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -1786,9 +1670,7 @@ async fn existing_commit_threads_suppress_items_before_fetching_diffs() {
         empty_discussions(),
     ])
     .await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 0);
@@ -1830,9 +1712,7 @@ async fn assert_earlier_commit_thread_suppresses_question(related_commits: &[&st
     ])
     .await;
 
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
 
@@ -1868,9 +1748,7 @@ async fn unreadable_unrelated_commit_discussions_stop_before_writes() {
     ])
     .await;
 
-    let error = server
-        .client()
-        .publish(&repository(), number(), &input(&["Issue"]))
+    let error = publish(&server.glab(), &repository(), number(), &input(&["Issue"]))
         .await
         .unwrap_err();
 
@@ -1904,14 +1782,12 @@ async fn rerunning_a_partial_commit_publication_posts_only_remaining_items() {
     retry.extend([merge_request(), created(18)]);
     replies.extend(retry);
     let server = Server::start(replies).await;
-    let client = server.client();
-    let error = client
-        .publish(&repository(), number(), &input)
+    let client = server.glab();
+    let error = publish(&client, &repository(), number(), &input)
         .await
         .unwrap_err();
     assert_eq!(error.report.published, 1);
-    let report = client
-        .publish(&repository(), number(), &input)
+    let report = publish(&client, &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -1939,9 +1815,7 @@ async fn confirms_commit_posts_after_server_errors_without_fallback() {
         known(&inline_body(&review.items[0]), 17),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -1976,9 +1850,7 @@ async fn confirms_commit_posts_with_empty_note_lists_without_fallback() {
         known(&inline_body(&review.items[0]), 17),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -2012,9 +1884,7 @@ async fn a_failed_commit_confirmation_never_posts_a_duplicate_mr_fallback() {
         Reply::failure(404, json!({ "message": "not found" })),
     ]);
     let server = Server::start(replies).await;
-    let error = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let error = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap_err();
     assert_matches!(
@@ -2042,9 +1912,7 @@ async fn unprocessable_commit_posts_without_target_errors_stop_without_fallback(
         Reply::failure(422, json!({ "message": "rejected" })),
     ]);
     let server = Server::start(replies).await;
-    let error = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let error = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap_err();
     assert_matches!(
@@ -2069,9 +1937,7 @@ async fn forbidden_commit_posts_stop_without_fallback() {
         Reply::failure(403, json!({ "message": "rejected" })),
     ]);
     let server = Server::start(replies).await;
-    let error = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let error = publish(&server.glab(), &repository(), number(), &input)
         .await
         .unwrap_err();
     assert_matches!(
