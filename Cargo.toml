@@ -20,7 +20,6 @@ toml_edit = "0.25.15"
 owo-colors = "4.3"
 env_logger = "0.11"
 log = "0.4"
-reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
 url = "2"
 
 [dev-dependencies]

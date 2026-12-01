@@ -1,6 +1,7 @@
 use std::num::NonZeroU64;
 use std::path::PathBuf;
 
+use clap::builder::ArgPredicate;
 use clap::{Parser, Subcommand, ValueEnum};
 
 #[derive(Parser, Debug)]
@@ -88,8 +89,10 @@ pub enum Command {
         #[arg(
             long,
             default_value = "terminal",
-            default_value_if("github", clap::builder::ArgPredicate::IsPresent, "github"),
-            default_value_if("gitlab", clap::builder::ArgPredicate::IsPresent, "gitlab")
+            default_value_ifs([
+                ("github", ArgPredicate::IsPresent, "github"),
+                ("gitlab", ArgPredicate::IsPresent, "gitlab"),
+            ])
         )]
         format: OutputFormat,
 
