@@ -99,10 +99,14 @@ impl Server {
     }
 
     pub fn client(&self) -> GitLabClient {
-        GitLabClient::new(self.glab(Duration::from_secs(10)))
+        GitLabClient::new(self.glab())
     }
 
-    pub fn glab(&self, timeout: Duration) -> GlabClient {
+    pub fn glab(&self) -> GlabClient {
+        self.glab_with_timeout(Duration::from_secs(10))
+    }
+
+    pub fn glab_with_timeout(&self, timeout: Duration) -> GlabClient {
         GlabClient::new(self.directory.path().join("glab"), timeout)
     }
 

@@ -21,7 +21,7 @@ use crate::glab::GlabClient;
 use super::*;
 
 fn client(server: &Server) -> GlabClient {
-    server.glab(Duration::from_secs(10))
+    server.glab()
 }
 
 fn repository() -> Repository {

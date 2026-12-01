@@ -1131,7 +1131,7 @@ async fn confirms_inline_posts_after_process_timeouts_without_fallback() {
         known(&inline_body(&review.items[0]), 17),
     ]);
     let server = Server::start(replies).await;
-    let client = GitLabClient::new(server.glab(Duration::from_secs(5)));
+    let client = GitLabClient::new(server.glab_with_timeout(Duration::from_secs(5)));
     let report = client
         .publish(&repository(), number(), &input)
         .await

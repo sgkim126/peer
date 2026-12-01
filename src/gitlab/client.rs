@@ -26,6 +26,7 @@ impl GitLabClient {
         Self { glab }
     }
 
+    #[expect(dead_code)]
     pub async fn review_input(
         &self,
         repository: &Repository,

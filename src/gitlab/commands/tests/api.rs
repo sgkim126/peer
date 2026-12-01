@@ -316,7 +316,7 @@ async fn reports_a_slow_response_as_a_request_timeout() {
     let mut reply = Reply::json(json!({}));
     reply.delay = Duration::from_millis(100);
     let server = Server::start(vec![reply]).await;
-    let glab = server.glab(Duration::from_millis(10));
+    let glab = server.glab_with_timeout(Duration::from_millis(10));
     assert_matches!(
         api::get::<Value>(&glab, "projects/5").await,
         Err(CommandError::Run(GlabRunError::Timeout))

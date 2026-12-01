@@ -165,9 +165,7 @@ async fn main() -> ExitCode {
                         .filter(|value| !value.trim().is_empty())
                         .ok_or(gitlab::GitLabError::MissingRepository)?;
                     let repository = gitlab::Repository::parse(repository)?;
-                    gitlab::GitLabClient::default()
-                        .review_input(&repository, number)
-                        .await
+                    gitlab::review_input(&glab::GlabClient::default(), &repository, number).await
                 }
                 .await;
                 match result {

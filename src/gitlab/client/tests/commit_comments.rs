@@ -32,9 +32,7 @@ async fn loads_commit_discussions_and_replies_from_every_commit_and_project_page
     ])
     .await;
 
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.glab(), &repository(), number())
         .await
         .unwrap();
 
@@ -116,9 +114,7 @@ async fn loads_a_same_project_commit_only_once() {
     ])
     .await;
 
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.glab(), &repository(), number())
         .await
         .unwrap();
 
@@ -158,7 +154,7 @@ async fn a_later_source_commit_discussion_page_failure_discards_the_input() {
     .await;
 
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.glab(), &repository(), number()).await,
         Err(GitLabError::Api { status: 503, .. })
     );
     let requests = server.requests();
@@ -183,7 +179,7 @@ async fn a_later_source_commit_discussion_failure_discards_the_input() {
     .await;
 
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.glab(), &repository(), number()).await,
         Err(GitLabError::Api { status: 404, .. })
     );
     let requests = server.requests();
@@ -209,9 +205,7 @@ async fn assert_inaccessible_source_is_skipped(failure: Reply) {
     ])
     .await;
 
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.glab(), &repository(), number())
         .await
         .unwrap();
 
@@ -267,9 +261,7 @@ async fn initial_source_error(failure: Reply) -> GitLabError {
         failure,
     ])
     .await;
-    let error = server
-        .client()
-        .review_input(&repository(), number())
+    let error = review_input(&server.glab(), &repository(), number())
         .await
         .unwrap_err();
     assert_eq!(server.requests().len(), 5);
@@ -310,7 +302,7 @@ async fn a_forbidden_target_project_discards_the_input() {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.glab(), &repository(), number()).await,
         Err(GitLabError::Api { status: 403, endpoint, .. })
             if endpoint.starts_with("/api/v4/projects/5/")
     );
@@ -332,7 +324,7 @@ async fn a_forbidden_source_page_after_an_empty_first_page_discards_the_input() 
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.glab(), &repository(), number()).await,
         Err(GitLabError::Api { status: 403, .. })
     );
     let requests = server.requests();
@@ -356,7 +348,7 @@ async fn a_forbidden_source_commit_after_an_empty_first_commit_discards_the_inpu
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.glab(), &repository(), number()).await,
         Err(GitLabError::Api { status: 403, .. })
     );
     let requests = server.requests();
