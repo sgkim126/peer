@@ -8,10 +8,7 @@ async fn changed_base_prevents_publication() {
     *replies.last_mut().unwrap() = Reply::json(current);
     let server = Server::start(replies).await;
     assert_matches!(
-        server
-            .client()
-            .publish(&repository(), number(), &finding())
-            .await,
+        publish(&server.gh(), &repository(), number(), &finding()).await,
         Err(GitHubError::PullRequestChanged)
     );
     assert_eq!(server.requests().len(), 6);
@@ -25,10 +22,7 @@ async fn changed_head_prevents_publication() {
     *replies.last_mut().unwrap() = Reply::json(current);
     let server = Server::start(replies).await;
     assert_matches!(
-        server
-            .client()
-            .publish(&repository(), number(), &finding())
-            .await,
+        publish(&server.gh(), &repository(), number(), &finding()).await,
         Err(GitHubError::PullRequestChanged)
     );
     assert_eq!(server.requests().len(), 6);
@@ -42,10 +36,7 @@ async fn assert_empty_files_with_changed_revision_prevent_publication(revision: 
     *replies.last_mut().unwrap() = Reply::json(current);
     let server = Server::start(replies).await;
     assert_matches!(
-        server
-            .client()
-            .publish(&repository(), number(), &finding())
-            .await,
+        publish(&server.gh(), &repository(), number(), &finding()).await,
         Err(GitHubError::PullRequestChanged)
     );
     let requests = server.requests();
@@ -70,10 +61,7 @@ async fn failed_pr_revalidation_prevents_publication() {
     replies.last_mut().unwrap().status = 500;
     let server = Server::start(replies).await;
     assert_matches!(
-        server
-            .client()
-            .publish(&repository(), number(), &finding())
-            .await,
+        publish(&server.gh(), &repository(), number(), &finding()).await,
         Err(GitHubError::Api { status: 500, .. })
     );
     assert_eq!(server.requests().len(), 6);

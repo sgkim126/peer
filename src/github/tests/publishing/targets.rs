@@ -30,9 +30,7 @@ async fn historical_line_location_is_not_retargeted_to_the_pull_request_head() {
     let mut replies = target_replies(&["abc1234", "def5678"]);
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &finding())
+    let report = publish(&server.gh(), &repository(), number(), &finding())
         .await
         .unwrap();
     assert_eq!(report.inline, 0);
@@ -56,9 +54,7 @@ async fn foreign_commit_uses_a_conversation_comment() {
     let mut replies = target_replies(&["abc1234"]);
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.inline, 0);
@@ -76,9 +72,7 @@ async fn ambiguous_commit_prefix_uses_a_conversation_comment() {
     let mut replies = target_replies(&["abc12341", "abc12342"]);
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &finding())
+    let report = publish(&server.gh(), &repository(), number(), &finding())
         .await
         .unwrap();
     assert_eq!(report.inline, 0);
@@ -100,9 +94,7 @@ async fn unique_head_prefix_uses_the_complete_api_commit_id() {
         .fingerprint
         .clone();
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.inline, 1);
@@ -138,9 +130,7 @@ async fn explicit_question_commit_takes_precedence_over_related_head() {
     let mut replies = target_replies(&["abc1234", "def5678"]);
     replies.push(created());
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.inline, 0);

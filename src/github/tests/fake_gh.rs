@@ -4,7 +4,7 @@ use std::os::unix::fs::PermissionsExt;
 
 use url::Url;
 
-use super::{Duration, GitHubClient, Reply, Value, json};
+use super::{Duration, Reply, Value, json};
 use crate::gh::GhClient;
 
 pub struct Server {
@@ -84,14 +84,13 @@ impl Server {
         Self { directory }
     }
 
-    pub fn client(&self) -> GitHubClient {
-        // Leave room for process startup under parallel test load. Timeout tests
-        // set their own deadline through client_with_timeout.
-        self.client_with_timeout(Duration::from_secs(30))
+    pub fn gh(&self) -> GhClient {
+        // Allow for process startup under parallel test load.
+        self.gh_with_timeout(Duration::from_secs(30))
     }
 
-    pub fn client_with_timeout(&self, timeout: Duration) -> GitHubClient {
-        GitHubClient::new(GhClient::new(self.directory.path().join("gh"), timeout))
+    pub fn gh_with_timeout(&self, timeout: Duration) -> GhClient {
+        GhClient::new(self.directory.path().join("gh"), timeout)
     }
 
     /// Normalize recorded operations so domain tests can retain their endpoint/body assertions.

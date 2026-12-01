@@ -81,9 +81,7 @@ async fn uncertain_inline_posts_are_reconciled_once_after_all_inline_posts() {
         created(),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
 
@@ -176,9 +174,7 @@ async fn an_inline_server_error_is_checked_before_posting_a_fallback() {
     let mut replies = before_inline();
     replies.extend([uncertain, known_comment(&body)]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -207,9 +203,7 @@ async fn an_uncertain_inline_post_with_a_missing_url_is_counted_after_confirmati
     let mut replies = before_inline();
     replies.extend([failed(500), Reply::json(json!([comment]))]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
 
@@ -243,9 +237,7 @@ async fn an_uncertain_inline_post_with_a_null_url_is_counted_after_confirmation(
     let mut replies = before_inline();
     replies.extend([failed(500), Reply::json(json!([comment]))]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
 
@@ -280,9 +272,7 @@ async fn an_invalid_inline_response_is_checked_before_posting_a_fallback() {
     let mut replies = before_inline();
     replies.extend([uncertain, known_comment(&body)]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.published, 1);
@@ -314,9 +304,8 @@ async fn a_timed_out_inline_post_is_confirmed_from_the_server() {
     let server = Server::start(replies).await;
     // Allow process startup and fixture I/O under parallel test load; only the
     // deliberately delayed POST should reach the timeout.
-    let client = server.client_with_timeout(Duration::from_secs(10));
-    let report = client
-        .publish(&repository(), number(), &input)
+    let client = server.gh_with_timeout(Duration::from_secs(10));
+    let report = publish(&client, &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(report.recovered, 1);
@@ -335,9 +324,7 @@ async fn inline_recovery_checks_only_inline_comments_before_posting_a_fallback()
     let mut replies = before_inline();
     replies.extend([failed(502), Reply::json(json!([])), created()]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &finding())
+    let report = publish(&server.gh(), &repository(), number(), &finding())
         .await
         .unwrap();
     let requests = server.requests();
@@ -363,9 +350,7 @@ async fn inline_recovery_finds_a_matching_comment_on_a_later_page() {
     let mut replies = before_inline();
     replies.extend([failed(500), page, known_comment(&body)]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
 
@@ -392,10 +377,7 @@ async fn failed_reconciliation_stops_before_any_fallback() {
     replies.extend([failed(500), failed(502), created(), failed(403)]);
     let server = Server::start(replies).await;
     assert_matches!(
-        server
-            .client()
-            .publish(&repository(), number(), &input)
-            .await,
+        publish(&server.gh(), &repository(), number(), &input).await,
         Err(GitHubError::Api { status: 403, .. })
     );
     let requests = server.requests();
@@ -419,9 +401,7 @@ async fn an_uncertain_fallback_post_is_checked_with_fresh_feedback() {
         Reply::json(json!([])),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     let requests = server.requests();
@@ -450,9 +430,7 @@ async fn an_uncertain_feedback_post_with_every_marker_is_confirmed() {
     let mut replies = before_publish();
     replies.extend([failed(500), known_comment(&body), Reply::json(json!([]))]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
     assert_eq!(crate::github::feedback::fingerprints(&body).len(), 1);
@@ -481,9 +459,7 @@ async fn an_invalid_conversation_comment_url_is_confirmed_from_the_server() {
         Reply::json(json!([])),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
 
@@ -515,9 +491,8 @@ async fn a_timed_out_conversation_post_is_confirmed_from_the_server() {
     let mut replies = before_publish();
     replies.extend([delayed, known_comment(&body), Reply::json(json!([]))]);
     let server = Server::start(replies).await;
-    let client = server.client_with_timeout(Duration::from_secs(10));
-    let report = client
-        .publish(&repository(), number(), &input)
+    let client = server.gh_with_timeout(Duration::from_secs(10));
+    let report = publish(&client, &repository(), number(), &input)
         .await
         .unwrap();
 
@@ -554,9 +529,7 @@ async fn an_uncertain_feedback_post_with_a_missing_url_is_counted_once_after_con
         Reply::json(json!([])),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
 
@@ -601,9 +574,7 @@ async fn an_uncertain_feedback_post_with_a_null_url_is_counted_once_after_confir
         Reply::json(json!([])),
     ]);
     let server = Server::start(replies).await;
-    let report = server
-        .client()
-        .publish(&repository(), number(), &input)
+    let report = publish(&server.gh(), &repository(), number(), &input)
         .await
         .unwrap();
 
@@ -646,10 +617,7 @@ async fn an_uncertain_feedback_post_without_markers_returns_the_original_error()
     ]);
     let server = Server::start(replies).await;
     assert_matches!(
-        server
-            .client()
-            .publish(&repository(), number(), &input)
-            .await,
+        publish(&server.gh(), &repository(), number(), &input).await,
         Err(GitHubError::Command(_))
     );
     assert_eq!(

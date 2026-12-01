@@ -38,9 +38,7 @@ async fn assert_inaccessible_source_is_skipped(reply: Reply) {
     ]);
     let server = Server::start(replies).await;
 
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap();
 
@@ -102,7 +100,7 @@ async fn rejects_forbidden_target_comments() {
     let server = Server::start(replies).await;
 
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::Api { status: 403, .. })
     );
     assert_eq!(server.requests().len(), 6);
@@ -114,9 +112,7 @@ async fn initial_source_error(reply: Reply) -> GitHubError {
     replies.extend([Reply::json(json!([commit_comment(1, "abc1234")])), reply]);
     let server = Server::start(replies).await;
 
-    let error = server
-        .client()
-        .review_input(&repository(), number())
+    let error = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap_err();
     assert_eq!(server.requests().len(), 7);
@@ -230,7 +226,7 @@ async fn rejects_a_forbidden_source_page_after_an_empty_page() {
     let server = Server::start(replies).await;
 
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::Api { status: 403, .. })
     );
     let requests = server.requests();
@@ -253,7 +249,7 @@ async fn rejects_a_forbidden_source_commit_after_loading_no_comments() {
     ]);
     let server = Server::start(replies).await;
 
-    let result = server.client().review_input(&repository(), number()).await;
+    let result = review_input(&server.gh(), &repository(), number()).await;
 
     assert_matches!(result, Err(GitHubError::Api { status: 403, .. }));
     let requests = server.requests();

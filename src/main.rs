@@ -145,9 +145,7 @@ async fn main() -> ExitCode {
                         .filter(|value| !value.trim().is_empty())
                         .ok_or(github::GitHubError::MissingRepository)?;
                     let repository = github::Repository::parse(repository)?;
-                    github::GitHubClient::default()
-                        .review_input(&repository, number)
-                        .await
+                    github::review_input(&gh::GhClient::default(), &repository, number).await
                 }
                 .await;
                 match result {
@@ -167,9 +165,7 @@ async fn main() -> ExitCode {
                         .filter(|value| !value.trim().is_empty())
                         .ok_or(gitlab::GitLabError::MissingRepository)?;
                     let repository = gitlab::Repository::parse(repository)?;
-                    gitlab::GitLabClient::default()
-                        .review_input(&repository, number)
-                        .await
+                    gitlab::review_input(&glab::GlabClient::default(), &repository, number).await
                 }
                 .await;
                 match result {
@@ -384,9 +380,7 @@ async fn main() -> ExitCode {
                         repo.as_deref()
                             .expect("GitHub rendering requires a repository"),
                     )?;
-                    github::GitHubClient::default()
-                        .publish(&repository, number, &input)
-                        .await
+                    github::publish(&gh::GhClient::default(), &repository, number, &input).await
                 }
                 .await;
                 return match result {
@@ -407,8 +401,7 @@ async fn main() -> ExitCode {
                         repo.as_deref()
                             .expect("GitLab rendering requires a repository"),
                     )?;
-                    let client = gitlab::GitLabClient::default();
-                    client.publish(&repository, number, &input).await
+                    gitlab::publish(&glab::GlabClient::default(), &repository, number, &input).await
                 }
                 .await;
                 return match result {

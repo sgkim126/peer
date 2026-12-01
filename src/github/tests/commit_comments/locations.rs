@@ -29,9 +29,7 @@ async fn resolves_paginated_comments_using_one_commit_patch() {
     ])
     .await;
 
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap();
 
@@ -84,9 +82,7 @@ async fn resolves_target_and_source_comments_using_their_respective_repository_p
     ])
     .await;
 
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap();
 
@@ -140,9 +136,7 @@ async fn retains_only_the_previous_path_for_comments_on_deleted_lines_after_a_re
     ])
     .await;
 
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap();
 
@@ -175,9 +169,7 @@ async fn retains_comment_and_path_when_the_file_has_no_patch() {
     ])
     .await;
 
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap();
 
@@ -209,9 +201,7 @@ async fn preserves_comments_and_paths_when_commit_files_are_unavailable() {
     ])
     .await;
 
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap();
 
@@ -244,9 +234,7 @@ async fn does_not_load_a_patch_for_a_comment_from_a_different_commit() {
     ])
     .await;
 
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap();
 

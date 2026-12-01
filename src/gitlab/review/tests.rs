@@ -47,9 +47,7 @@ async fn loads_a_fork_merge_request_from_the_target_project() {
         Reply::json(merge_request()),
     ])
     .await;
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.glab(), &repository(), number())
         .await
         .unwrap();
     assert_eq!(input.context.title.as_deref(), Some("Title"));
@@ -87,9 +85,7 @@ async fn accepts_a_deleted_source_project_and_an_empty_description() {
         Reply::json(merge_request),
     ])
     .await;
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.glab(), &repository(), number())
         .await
         .unwrap();
     assert_eq!(input.source.source_project_id, None);
@@ -127,9 +123,7 @@ async fn loads_every_commit_and_discussion_page_without_assuming_commit_order() 
         discussions(),
         Reply::json(merge_request()),
     ]).await;
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.glab(), &repository(), number())
         .await
         .unwrap();
     assert_eq!(
@@ -148,7 +142,7 @@ async fn loads_every_commit_and_discussion_page_without_assuming_commit_order() 
 async fn assert_merge_request_is_not_ready(merge_request: Value) {
     let server = Server::start(vec![Reply::json(merge_request)]).await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.glab(), &repository(), number()).await,
         Err(GitLabError::MergeRequestNotReady)
     );
     assert_eq!(server.requests().len(), 1);
@@ -192,7 +186,7 @@ async fn rejects_a_head_whose_diff_refs_have_not_caught_up() {
 async fn assert_merge_request_identity_is_invalid(merge_request: Value) {
     let server = Server::start(vec![Reply::json(merge_request)]).await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.glab(), &repository(), number()).await,
         Err(GitLabError::InvalidMergeRequest)
     );
 }
@@ -236,7 +230,7 @@ async fn assert_merge_request_changed(current: Value) {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.glab(), &repository(), number()).await,
         Err(GitLabError::MergeRequestChanged)
     );
     assert_eq!(server.requests().len(), 6);
@@ -300,7 +294,7 @@ async fn revalidates_the_target_branch() {
 async fn assert_commit_list_is_incomplete(commits: Value) {
     let server = Server::start(vec![Reply::json(merge_request()), Reply::json(commits)]).await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.glab(), &repository(), number()).await,
         Err(GitLabError::IncompleteCommits)
     );
     assert_eq!(server.requests().len(), 2);
@@ -329,7 +323,7 @@ async fn rejects_invalid_hashes_at_the_api_boundary() {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.glab(), &repository(), number()).await,
         Err(GitLabError::Decode { .. })
     );
 }
@@ -343,7 +337,7 @@ async fn a_later_commit_page_failure_discards_the_input() {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.glab(), &repository(), number()).await,
         Err(GitLabError::Api { status: 500, .. })
     );
     assert_eq!(server.requests().len(), 3);
@@ -360,7 +354,7 @@ async fn a_later_discussion_page_failure_discards_the_input() {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.glab(), &repository(), number()).await,
         Err(GitLabError::Api { status: 403, .. })
     );
     assert_eq!(server.requests().len(), 4);
@@ -379,7 +373,7 @@ async fn revalidation_failure_discards_the_input() {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.glab(), &repository(), number()).await,
         Err(GitLabError::Api { status: 503, .. })
     );
     assert_eq!(server.requests().len(), 6);
