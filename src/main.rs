@@ -145,9 +145,7 @@ async fn main() -> ExitCode {
                         .filter(|value| !value.trim().is_empty())
                         .ok_or(github::GitHubError::MissingRepository)?;
                     let repository = github::Repository::parse(repository)?;
-                    github::GitHubClient::default()
-                        .review_input(&repository, number)
-                        .await
+                    github::review_input(&gh::GhClient::default(), &repository, number).await
                 }
                 .await;
                 match result {

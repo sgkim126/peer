@@ -91,7 +91,15 @@ impl Server {
     }
 
     pub fn client_with_timeout(&self, timeout: Duration) -> GitHubClient {
-        GitHubClient::new(GhClient::new(self.directory.path().join("gh"), timeout))
+        GitHubClient::new(self.gh_with_timeout(timeout))
+    }
+
+    pub fn gh(&self) -> GhClient {
+        self.gh_with_timeout(Duration::from_secs(30))
+    }
+
+    pub fn gh_with_timeout(&self, timeout: Duration) -> GhClient {
+        GhClient::new(self.directory.path().join("gh"), timeout)
     }
 
     /// Normalize recorded operations so domain tests can retain their endpoint/body assertions.

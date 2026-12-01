@@ -20,14 +20,15 @@ async fn paginates_commit_files() {
     ])
     .await;
 
-    let files = server
-        .client()
-        .commit_files(
-            &Repository::parse("contributor/fork").unwrap(),
-            &CommitHash::new("def5678").unwrap(),
-        )
-        .await
-        .unwrap();
+    let files = commands::get_commit_files(
+        &server.gh(),
+        commands::CommitInput {
+            repository: &Repository::parse("contributor/fork").unwrap(),
+            commit: &CommitHash::new("def5678").unwrap(),
+        },
+    )
+    .await
+    .unwrap();
 
     assert_eq!(files.len(), 2);
     assert_eq!(files[0].filename, "src/main.rs");
@@ -61,11 +62,15 @@ async fn rejects_commit_files_when_a_later_page_fails() {
     .await;
 
     assert_matches!(
-        server
-            .client()
-            .commit_files(&repository(), &CommitHash::new("abc1234").unwrap())
-            .await,
-        Err(GitHubError::Api { status: 500, .. })
+        commands::get_commit_files(
+            &server.gh(),
+            commands::CommitInput {
+                repository: &repository(),
+                commit: &CommitHash::new("abc1234").unwrap()
+            }
+        )
+        .await,
+        Err(commands::CommandError::Api { status: 500, .. })
     );
     let requests = server.requests();
     assert_eq!(requests.len(), 2);

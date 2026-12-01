@@ -29,6 +29,7 @@ impl GitHubClient {
         Self { gh }
     }
 
+    #[expect(dead_code)]
     pub async fn review_input(
         &self,
         repository: &Repository,

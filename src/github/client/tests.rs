@@ -1,4 +1,7 @@
 use super::*;
+use crate::context::ReviewContext;
+use crate::git::CommitHash;
+use crate::github::review_input;
 
 use std::assert_matches;
 use std::time::Duration;
@@ -72,9 +75,7 @@ async fn paginates_pull_request_commits_in_api_order() {
         Reply::json(pull),
     ])
     .await;
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap();
     assert_eq!(input.context.title.as_deref(), Some("Title"));
@@ -127,7 +128,7 @@ async fn assert_changed_pull_is_rejected_after_commit_pagination(
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::IncompleteCommits)
     );
     let requests = server.requests();
@@ -165,7 +166,7 @@ async fn pull_request_revalidation_failure_discards_the_whole_input() {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::Api { status: 500, .. })
     );
     assert_eq!(server.requests().len(), 7);
@@ -184,7 +185,7 @@ async fn assert_incomplete_pull_request_commits(count: usize, commits: Value) {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::IncompleteCommits)
     );
 }
@@ -226,7 +227,7 @@ async fn rejects_invalid_commit_hashes_from_the_commits_endpoint() {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::Decode { endpoint, .. }) if endpoint.ends_with("/commits")
     );
 }
@@ -246,7 +247,7 @@ async fn a_later_commit_page_failure_discards_the_whole_input() {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::Api { status: 500, .. })
     );
     assert_eq!(server.requests().len(), 6);
@@ -270,9 +271,7 @@ async fn paginates_comments_and_matches_direct_input() {
         pull(),
     ])
     .await;
-    let context = server
-        .client()
-        .review_input(&repository(), number())
+    let context = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap()
         .context;
@@ -331,9 +330,7 @@ async fn skips_peer_conversation_comments_across_pages() {
         pull(),
     ])
         .await;
-    let context = server
-        .client()
-        .review_input(&repository(), number())
+    let context = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap()
         .context;
@@ -365,9 +362,7 @@ async fn missing_body_and_comments_match_empty_input_files() {
         Reply::json(pull),
     ])
     .await;
-    let context = server
-        .client()
-        .review_input(&repository(), number())
+    let context = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap()
         .context;
@@ -379,7 +374,7 @@ async fn assert_http_failure_stops_review(status: u16) {
     let mut reply = Reply::json(json!({"message": "error"}));
     reply.status = status;
     let server = Server::start(vec![reply]).await;
-    let error = server.client().review_input(&repository(), number()).await;
+    let error = review_input(&server.gh(), &repository(), number()).await;
     assert_matches!(error, Err(GitHubError::Api { status: actual, .. }) if actual == status);
     let error = error.unwrap_err();
     assert!(error.to_string().contains(&format!("HTTP {status}")));
@@ -416,7 +411,7 @@ async fn distinguishes_rate_limits_from_other_forbidden_responses() {
     let mut reply = Reply::json(json!({})).header("X-RateLimit-Remaining: 0");
     reply.status = 403;
     let server = Server::start(vec![reply]).await;
-    let error = server.client().review_input(&repository(), number()).await;
+    let error = review_input(&server.gh(), &repository(), number()).await;
     assert_matches!(
         error,
         Err(GitHubError::Api {
@@ -429,9 +424,7 @@ async fn distinguishes_rate_limits_from_other_forbidden_responses() {
 async fn assert_rate_limited_response(reply: Reply) {
     let status = reply.status;
     let server = Server::start(vec![reply]).await;
-    let error = server
-        .client()
-        .review_input(&repository(), number())
+    let error = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap_err();
 
@@ -531,7 +524,7 @@ async fn a_later_page_failure_discards_the_whole_context() {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::Api { status: 500, .. })
     );
     assert_eq!(server.requests().len(), 3);
@@ -543,7 +536,7 @@ async fn rejects_malformed_json_responses() {
     reply.body = "not json".into();
     let server = Server::start(vec![reply]).await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::Decode { .. })
     );
 }
@@ -554,7 +547,7 @@ async fn rejects_responses_without_title() {
     reply.body = r#"{"body":"missing title"}"#.into();
     let server = Server::start(vec![reply]).await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::Decode { .. })
     );
 }
@@ -564,8 +557,8 @@ async fn times_out_without_returning_partial_context() {
     let mut reply = pull();
     reply.delay = Duration::from_secs(1);
     let server = Server::start(vec![reply]).await;
-    let client = server.client_with_timeout(Duration::from_millis(50));
-    let error = client.review_input(&repository(), number()).await;
+    let client = server.gh_with_timeout(Duration::from_millis(50));
+    let error = review_input(&client, &repository(), number()).await;
     assert_matches!(error, Err(GitHubError::Command(_)));
     assert!(error.unwrap_err().to_string().contains("timed out"));
 }
@@ -578,7 +571,7 @@ async fn rejects_pagination_to_another_origin() {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::InvalidPagination)
     );
     assert_eq!(server.requests().len(), 2);
@@ -597,7 +590,7 @@ async fn rejects_pagination_with_url_credentials() {
     })
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::InvalidPagination)
     );
     assert_eq!(server.requests().len(), 2);
@@ -611,7 +604,7 @@ async fn rejects_malformed_pagination_links() {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::InvalidPagination)
     );
     assert_eq!(server.requests().len(), 2);
@@ -627,7 +620,7 @@ async fn rejects_cyclic_pagination() {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::InvalidPagination)
     );
     assert_eq!(server.requests().len(), 2);
@@ -639,7 +632,7 @@ async fn rejects_a_redirect_status_reported_by_gh() {
     reply.status = 302;
     let server = Server::start(vec![reply]).await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::Api { status: 302, .. })
     );
     assert_eq!(server.requests().len(), 1);
@@ -672,9 +665,7 @@ async fn paginates_reviews_and_groups_inline_replies_across_pages() {
         pull(),
     ])
     .await;
-    let context = server
-        .client()
-        .review_input(&repository(), number())
+    let context = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap()
         .context;
@@ -703,7 +694,7 @@ async fn reviews_endpoint_failure_discards_the_whole_context() {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::Api { status: 403, .. })
     );
     assert_eq!(server.requests().len(), 3);
@@ -721,7 +712,7 @@ async fn review_comments_endpoint_failure_discards_the_whole_context() {
     ])
     .await;
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::Api { status: 403, .. })
     );
     assert_eq!(server.requests().len(), 4);
@@ -771,9 +762,7 @@ async fn paginates_native_comments_for_every_pull_request_commit() {
         Reply::json(pull),
     ])
     .await;
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap();
     let threads = input.context.comments;

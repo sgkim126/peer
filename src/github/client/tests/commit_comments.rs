@@ -37,9 +37,7 @@ async fn loads_commit_comments_from_every_commit_and_repository_page() {
     ])
     .await;
 
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap();
 
@@ -99,9 +97,7 @@ async fn loads_only_target_comments_when_source_is_the_same_repository() {
     ])
     .await;
 
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap();
 
@@ -132,9 +128,7 @@ async fn loads_only_target_comments_when_source_differs_only_in_case() {
     ])
     .await;
 
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap();
 
@@ -165,9 +159,7 @@ async fn loads_only_target_comments_when_source_repository_is_deleted() {
     ])
     .await;
 
-    let input = server
-        .client()
-        .review_input(&repository(), number())
+    let input = review_input(&server.gh(), &repository(), number())
         .await
         .unwrap();
 
@@ -204,7 +196,7 @@ async fn a_missing_later_source_comment_page_discards_the_input() {
     .await;
 
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::Api { status: 404, .. })
     );
     let requests = server.requests();
@@ -230,7 +222,7 @@ async fn rejects_changed_source_repository_after_loading_comments() {
     .await;
 
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::IncompleteCommits)
     );
     let requests = server.requests();
@@ -253,7 +245,7 @@ async fn rejects_deleted_source_repository_after_loading_comments() {
     .await;
 
     assert_matches!(
-        server.client().review_input(&repository(), number()).await,
+        review_input(&server.gh(), &repository(), number()).await,
         Err(GitHubError::IncompleteCommits)
     );
     let requests = server.requests();
