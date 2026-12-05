@@ -50,6 +50,23 @@ pub struct StageRequest {
     pub read_tools: Vec<ReadTool>,
 }
 
+impl StageRequest {
+    pub fn with_language(mut self, language: Option<&str>) -> Self {
+        if let Some(language) = language {
+            self.system_prompt.push_str(
+                "\n\nUse the review language specified on the first line of the initial review request for all review prose, including summaries, findings, evidence, recommendations, and clarification questions and reasons. \
+                 Preserve verbatim quotations, code, paths, commit hashes, source identifiers, JSON keys, and enum values exactly."
+            );
+            self.prompt = format!(
+                "Review language: {}\n\n{}",
+                serde_json::json!(language),
+                self.prompt
+            );
+        }
+        self
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClarificationQuestion {

@@ -235,6 +235,7 @@ where
         stage,
         StageRunConfig {
             model: model.clone(),
+            language: config.review.language.as_deref(),
             max_iterations: config.max_iterations_for(stage.kind().as_str()).get(),
             resume,
         },

@@ -13,8 +13,9 @@ use crate::stage::contract::{
     ClarificationQuestion, ReviewStage, StageKind, StageOutcome, StageRequest, StageRun,
 };
 
-pub struct StageRunConfig {
+pub struct StageRunConfig<'a> {
     pub model: ModelRef,
+    pub language: Option<&'a str>,
     pub max_iterations: u32,
     pub resume: bool,
 }
@@ -122,12 +123,12 @@ pub async fn run<C>(
     runtime: &mut PiRuntime,
     cache: &CacheStore,
     stage: &C,
-    config: StageRunConfig,
+    config: StageRunConfig<'_>,
 ) -> Result<StageRun<C::Report>, StageRunError>
 where
     C: ReviewStage,
 {
-    let request = stage.request();
+    let request = stage.request().with_language(config.language);
     let params = StageCacheParams {
         stage: stage.kind(),
         target: stage.target(),
@@ -405,6 +406,49 @@ mod tests {
         .unwrap()
     }
 
+    #[tokio::test]
+    async fn review_language_scopes_stage_results_and_resumable_sessions() {
+        let stage = TestStage(CommitHash::new("abc1234").unwrap());
+        let original = stage.request();
+        assert_eq!(stage.request().with_language(None), original);
+
+        let keys = |language: &str| {
+            let request = stage.request().with_language(Some(language));
+            assert!(request.system_prompt.starts_with(&original.system_prompt));
+            assert_eq!(
+                request.prompt,
+                format!("Review language: \"{language}\"\n\n{}", original.prompt)
+            );
+            let params = StageCacheParams {
+                stage: stage.kind(),
+                target: stage.target(),
+                expected_commits: stage.expected_commits(),
+                request: &request,
+            };
+            ["typed-stage-quality", "pi-session-typed-stage-quality"]
+                .map(|namespace| CacheKey::from_params(namespace, &params).unwrap())
+        };
+        let [ko_result, ko_session] = keys("한국어");
+        let [en_result, en_session] = keys("en");
+        assert_ne!(ko_result, cache_key(&stage));
+        assert_ne!(ko_result, en_result);
+        assert_ne!(ko_session, en_session);
+
+        let directory = tempfile::tempdir().unwrap();
+        let cache = CacheStore::new(directory.path().join("cache"));
+        let mut cached = cached_report(original_usage());
+        update_cache(&cache, &en_result, &cached);
+        cached.report.summary = "변경 사항을 확인했습니다.".into();
+        update_cache(&cache, &ko_result, &cached);
+        let run = run_without_model(&cache, &stage, Some("한국어")).await;
+        assert_eq!(
+            run.outcome,
+            StageOutcome::Completed {
+                report: cached.report
+            }
+        );
+    }
+
     fn model_usage(provider: &str, model: &str, units: u64) -> LlmModelUsage {
         LlmModelUsage {
             provider: provider.into(),
@@ -435,7 +479,11 @@ mod tests {
         }
     }
 
-    async fn run_without_model(cache: &CacheStore, stage: &TestStage) -> StageRun<QualityReport> {
+    async fn run_without_model(
+        cache: &CacheStore,
+        stage: &TestStage,
+        language: Option<&str>,
+    ) -> StageRun<QualityReport> {
         let project_root = cache.version_root().join("nonexistent-project");
         assert!(!project_root.exists());
         let mut runtime = PiRuntime::new(project_root, cache.clone());
@@ -447,6 +495,7 @@ mod tests {
                 model: ModelRef::try_new("unavailable-test-provider", "unavailable-test-model")
                     .unwrap(),
                 max_iterations: 1,
+                language,
                 resume: false,
             },
         )
@@ -464,7 +513,7 @@ mod tests {
         let cached = cached_report(usage.clone());
         update_cache(&cache, &key, &cached);
 
-        let result = run_without_model(&cache, &stage).await;
+        let result = run_without_model(&cache, &stage, None).await;
 
         assert_eq!(result.usage, usage);
         assert_eq!(result.iterations, cached.iterations);
@@ -489,7 +538,7 @@ mod tests {
             &cache_key(&stage),
             &cached_report(cached_usage.clone()),
         );
-        let cached = run_without_model(&cache, &stage).await;
+        let cached = run_without_model(&cache, &stage, None).await;
         let new_commit = CommitHash::new("def5678").unwrap();
         let new_usage = LlmUsage::from(vec![
             model_usage("provider-a", "alpha", 3),

@@ -38,6 +38,7 @@ pub struct GitLabConfig {
 #[serde(deny_unknown_fields)]
 pub struct ReviewConfig {
     pub max_commits: NonZeroU32,
+    pub language: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Deserialize)]
@@ -203,6 +204,7 @@ mod tests {
         let (config, root) = discover(tmp.path()).unwrap();
 
         assert_eq!(config.version, 2);
+        assert_eq!(config.review.language, None);
         assert_eq!(root, tmp.path());
     }
 

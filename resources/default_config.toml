@@ -2,6 +2,7 @@ version = 2
 
 [review]
 max_commits = 10
+# language = "ko" # Language for model-written review comments.
 
 [github]
 # repo = "owner/repository" # Set it to use --github.
