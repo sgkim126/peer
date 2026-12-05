@@ -99,6 +99,20 @@ peer init --gitlab --repo group/subgroup/project
 
 The `--github` and `--gitlab` flags each require `--repo` and cannot be used together.
 
+To choose the language for review comments, set `language` in the existing `[review]` section in `.peer/config.toml`.
+You can use a name such as `한국어` or a tag such as `ko` or `pt-BR`.
+
+```toml
+[review]
+max_commits = 10
+language = "ko"
+```
+
+`peer review` uses this language for summaries, findings, questions, and recommendations.
+Omit `language` to use the model's usual behavior.
+After changing it, run `peer review` again to generate comments in the new language.
+The renderers display the generated text with English headings and labels.
+
 A single revision such as `HEAD` reviews one commit.
 A two-dot range such as `main..HEAD` reviews the complete change before reviewing each commit for quality and security problems.
 
