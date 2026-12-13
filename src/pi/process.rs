@@ -76,7 +76,6 @@ fn build_command(options: &PiProcessOptions) -> Command {
         .current_dir(&options.cwd)
         .env("PI_CODING_AGENT_DIR", &options.agent_dir)
         .env("PI_SKIP_VERSION_CHECK", "1")
-        .env("PI_TELEMETRY", "0")
         .env("PEER_TOOL_SOCKET", &options.tool_socket)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

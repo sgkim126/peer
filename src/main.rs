@@ -466,7 +466,7 @@ mod tests {
         apply_llm_overrides(&mut config, None, None).unwrap();
 
         assert_eq!(config.llm.default_provider, "mistral");
-        assert_eq!(config.llm.default_model, "mistral-medium-3.5");
+        assert_eq!(config.llm.default_model, "mistral-medium-2604");
     }
 
     #[test]
@@ -510,7 +510,7 @@ mod tests {
 
         apply_llm_overrides(&mut config, Some("openai".into()), None).unwrap();
         assert_eq!(config.llm.default_provider, "openai");
-        assert_eq!(config.llm.default_model, "mistral-medium-3.5");
+        assert_eq!(config.llm.default_model, "mistral-medium-2604");
 
         apply_llm_overrides(&mut config, None, Some("gpt-5.6-terra".into())).unwrap();
         assert_eq!(config.llm.default_provider, "openai");
