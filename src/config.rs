@@ -307,7 +307,7 @@ mod tests {
         let config: Config = toml::from_str(DEFAULT_CONFIG_TOML).unwrap();
 
         assert_eq!(config.llm.default_provider, "mistral");
-        assert_eq!(config.llm.default_model, "mistral-medium-3.5");
+        assert_eq!(config.llm.default_model, "mistral-medium-2604");
         assert_eq!(config.max_iterations_for("quality").get(), 10);
         assert_eq!(config.max_iterations_for("review_context").get(), 3);
         assert_eq!(config.max_iterations_for("knowledge").get(), 10);

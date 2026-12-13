@@ -41,7 +41,7 @@ function workspace(t: TestContext) {
     };
 }
 
-function start(t: TestContext, work: ReturnType<typeof workspace>) {
+function start(t: TestContext, work: ReturnType<typeof workspace>, env: NodeJS.ProcessEnv = {}) {
     const { root } = work;
     const child = spawn(executable!, [
         "--mode", "rpc", "--session-dir", join(root, "sessions"), "--no-builtin-tools",
@@ -56,7 +56,7 @@ function start(t: TestContext, work: ReturnType<typeof workspace>) {
             TMPDIR: tmpdir(),
             PI_CODING_AGENT_DIR: join(root, "agent"),
             PI_SKIP_VERSION_CHECK: "1",
-            PI_TELEMETRY: "0",
+            ...env,
         },
         stdio: ["pipe", "pipe", "pipe"]
     });

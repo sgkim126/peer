@@ -12,7 +12,7 @@ max_commits = 10
 
 [llm]
 default_provider = "mistral"
-default_model = "mistral-medium-3.5"
+default_model = "mistral-medium-2604"
 max_iterations = 3
 
 # Per-stage overrides. Any omitted stage uses `[llm].max_iterations`.
